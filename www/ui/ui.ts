@@ -1583,7 +1583,7 @@ async function loadSearchUI(form: HTMLFormElement | null | undefined = component
     let found = []
     let i = 0
     for await(let item of items_addById(ids)) {
-        if (i === 0 || isViewingAllUI()) {
+        if (i === 0) {
             if (i == 0) {
                 clearUI()
             }
@@ -1607,6 +1607,10 @@ async function loadSearchUI(form: HTMLFormElement | null | undefined = component
         const g = genericInfo(0n, 0)
         g.En_Title = "No Results"
         renderFakeSidebarItem(g, components['sidebarUI']?.output || document.createDocumentFragment())
+    } else if (isViewingAllUI()) {
+        for (let mode of mode_listOpen()) {
+            selectListUI(getFilteredResultsUI(), true, mode)
+        }
     } else if(found.length) {
         components['sidebarUI']?.render(getFilteredResultsUI(found), false, false, "append")
     }
