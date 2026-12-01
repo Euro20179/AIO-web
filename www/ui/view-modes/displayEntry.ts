@@ -1173,8 +1173,12 @@ function hookActionButtons(shadowRoot: ShadowRoot, itemId: bigint) {
                     let queryParams = `?id=${item.ItemId}`
                     if (action === "Finish") {
                         let rating = await promptNumber("Rating", "Not a number\nRating")
+                        let oldRating = findUserEntryById(item.ItemId).UserRating
                         if (rating !== null) {
                             queryParams += `&rating=${rating}`
+                        }
+                        if (oldRating != rating && oldRating != 0) {
+                            api_registerEvent(item.ItemId, `rating-change - ${oldRating} -> ${rating}`, Date.now(), 0)
                         }
                     }
 
