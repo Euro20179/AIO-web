@@ -2094,7 +2094,7 @@ function renderDisplayItem(this: DisplayMode, itemId: bigint, template?: string,
 
     component_render(root, "button.popout", el => popoutUI(el), 1)
 
-    let sl = dom_getel("#status-selector", this.win.HTMLSelectElement, el)
+    let sl = dom_getel("#status-selector", this.win.HTMLSelectElement, root)
     if(sl)
         sl.onchange =
             e =>
