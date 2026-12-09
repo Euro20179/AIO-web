@@ -253,7 +253,7 @@ async function organizeDataByExpr(entries: InfoEntry[]): Promise<Record<string, 
 async function organizeData(entries: InfoEntry[], sortBy: string): Promise<[string[], InfoEntry[][]]> {
     let groupBy = groupBySelect.value
 
-    const groupings: Record<string, (i: InfoEntry) => any> = {
+    const groupings: Record<string, (i: InfoEntry) => string | string[] | number | number[]> = {
         "Year": i => items_getAllEntries()[String(i.ItemId)].meta.ReleaseYear,
         "Decade": i => {
             const year = String(items_getAllEntries()[String(i.ItemId)].meta.ReleaseYear)
@@ -276,8 +276,22 @@ async function organizeData(entries: InfoEntry[], sortBy: string): Promise<[stri
         "Format": i => api_formatsCache()[i.Format] || "N/A",
         "Status": i => items_getAllEntries()[String(i.ItemId)].user.Status,
         "View-count": i => items_getAllEntries()[String(i.ItemId)].user.ViewCount,
-        "Is-anime": i => (i.ArtStyle & 1) == 1,
-        "Item-name": i => i.En_Title
+        "Is-anime": i => (i.ArtStyle & 1) == 1 ? 'true' : 'false',
+        "Item-name": i => i.En_Title,
+
+        "Tags": i => i.Tags || [],
+        "Year-planned":  i => items_getEntry(i.ItemId).events
+                            .filter(v => "Planned" === v.Event)
+                            .map(v => (new Date(items_eventTimeEstimate(v))).getFullYear()),
+
+        "Year-started": i => items_getEntry(i.ItemId).events
+                            .filter(v => ["Viewing", "Started"].includes(v.Event))
+                            .map(v => (new Date(items_eventTimeEstimate(v))).getFullYear()),
+        "Year-finished": i => items_getEntry(i.ItemId).events
+                            .filter(v => "Finished" === v.Event)
+                            .map(v => (new Date(items_eventTimeEstimate(v))).getFullYear()),
+        "Generes": i => JSON.parse(findMetadataById(i.ItemId).Genres || "[]"),
+        "Recommender": i => JSON.parse(i.RecommendedBy || "[]")
     }
 
     let data: Record<string, InfoEntry[]> = {}
@@ -294,18 +308,22 @@ async function organizeData(entries: InfoEntry[], sortBy: string): Promise<[stri
         }
     }
 
-    if (groupBy === "Tags") {
-        groupbylist(i => i.Tags)
-    } else if (groupBy === "Genres") {
-        groupbylist(i => JSON.parse(findMetadataById(i.ItemId).Genres || "[]"))
-    } else if (groupBy === "Recommender") {
-        groupbylist(i => JSON.parse(i.RecommendedBy || "[]"))
+    let grouping = groupings[groupBy]
+    if (!grouping && groupByInput.value) {
+        grouping = item => {
+            let meta = findMetadataById(item.ItemId)
+            let user = findUserEntryById(item.ItemId)
+            let names = Object.keys(item).concat(Object.keys(meta)).concat(Object.keys(user)).concat(["GeneralRating"])
+            let vals = Object.values(item).concat(Object.values(meta)).concat(Object.values(user)).concat([(meta?.Rating || 0) / (meta?.RatingMax || 1) * 100 ])
+            return Function(...names, `return ${groupByInput.value}`)(...vals)
+        }
     }
-    else if (groupByInput.value) {
-        data = await organizeDataByExpr(entries)
-    }
-    else {
-        data = Object.groupBy(entries, (groupings[/**@type {keyof typeof groupings}*/(groupBy)])) as Record<string, InfoEntry[]>
+
+    let sample = grouping(entries[0])
+    if (Array.isArray(sample)) {
+        groupbylist(grouping as (i: InfoEntry) => string[] | number[])
+    } else {
+        data = Object.groupBy(entries, grouping as (i: InfoEntry) => string | number) as Record<string, InfoEntry[]>
     }
 
     //filling in years messes up the sorting, idk why
