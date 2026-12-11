@@ -1393,7 +1393,7 @@ async function updateEventsDisplay(this: DisplayMode, el: ShadowRoot, eventsTbl:
                     <button class="edit" onclick="openEventEditorUI(${event.ItemId}n, ${event.EventId})">✏</button>
                     <button class="delete" onclick="deleteEventByEventId(${event.EventId}).then(res => res && reloadEventsUI(${event.ItemId}n))">🗑</button>
                 </div>
-                ${eventNameText}
+                <span>${eventNameText} <small>(id: ${event.EventId})</small></span>
             </div>
         </td>`
 

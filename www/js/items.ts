@@ -82,7 +82,7 @@ type EntryType =
     | "Soundtrack"
 
 type UserEvent = {
-    EventId: number
+    EventId: bigint
     ItemId: bigint
     Event: string
     Timestamp: number
@@ -143,7 +143,7 @@ type MetadataEntry = {
 type TransactionEntry = {
     Uid: number,
     ItemId: bigint,
-    EventId: number,
+    EventId: bigint,
     Price: number,
     Currency: string
     TransactionId: number,
@@ -394,13 +394,13 @@ class items_Entry {
 
     getEvent(id: number) {
         for(let event of this.events) {
-            if(event.EventId === id) {
+            if(event.EventId === BigInt(id)) {
                 return event
             }
         }
     }
 
-    getTransactionByEventId(eventId: number) {
+    getTransactionByEventId(eventId: bigint) {
         for(let transaction of this.transactions) {
             if(transaction.EventId === eventId) {
                 return transaction
@@ -1924,6 +1924,17 @@ function* items_getEventsWithinTimeRange(items: InfoEntry[], start: number, end:
             }
         }
     }
+}
+
+function items_getEventById(eventId: bigint): UserEvent | null {
+    for(let entry of Object.values(items_getAllEntries())) {
+        for(let event of entry.events) {
+            if (event.EventId === eventId) {
+                return event
+            }
+        }
+    }
+    return null
 }
 
 /**

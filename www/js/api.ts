@@ -119,6 +119,7 @@ function quoteEscape(text: string, stringQuoteType: '"' | "'") {
 function _api_mkStrItemId(jsonl: string) {
     return jsonl
         .replace(/"ItemId":\s*(\d+),/, "\"ItemId\": \"$1\",")
+        .replace(/"EventId":\s*(\d+),/, "\"EventId\": \"$1\",")
         .replace(/"ParentId":\s*(\d+),/, "\"ParentId\": \"$1\",")
         .replace(/"CopyOf":\s*(\d+)(,)?/, "\"CopyOf\": \"$1\"$2")
         .replace(/"Library":\s*(\d+)(,)?/, "\"Library\": \"$1\"$2")
@@ -128,6 +129,7 @@ function _api_mkStrItemId(jsonl: string) {
 function _api_mkIntItemId(jsonl: string) {
     return jsonl
         .replace(/"ItemId":"(\d+)",/, "\"ItemId\": $1,")
+        .replace(/"EventId":"(\d+)",/, "\"EventId\": $1,")
         .replace(/"ParentId":"(\d+)",/, "\"ParentId\": $1,")
         .replace(/"CopyOf":"(\d+)"(,)?/, "\"CopyOf\": $1$2")
         .replace(/"Library":"(\d+)"(,)?/, "\"Library\": $1$2")
@@ -135,7 +137,7 @@ function _api_mkIntItemId(jsonl: string) {
 }
 
 function _api_parseJsonL(jsonl: string) {
-    const bigIntProperties = ["ItemId", "ParentId", "CopyOf", "Library", "Requires", "MetadataId"]
+    const bigIntProperties = ["ItemId", "ParentId", "CopyOf", "Library", "Requires", "MetadataId", "EventId"]
     try {
         return JSON.parse(jsonl, (key, v) => {
             return bigIntProperties.includes(key) && (typeof v === 'number' || typeof v === 'string') ? BigInt(v) : v
