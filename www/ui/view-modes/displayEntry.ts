@@ -157,7 +157,7 @@ function _mkde_actions() {// {{{
                 .then(res => {
                     if (res?.status !== 200) return ""
                     res.text().then(() => {
-                        item.Tags = item.Tags.filter((t: string) => t != tag)
+                        item.Tags = (item.Tags || []).filter((t: string) => t != tag)
                         updateInfo2({
                             [String(item.ItemId)]: {
                                 info: item
@@ -574,7 +574,8 @@ function _mkde_actions() {// {{{
          * Sets the thumbnail of the current item to the value of this element
          */
         setthumbnail: function(_item, _, target) {
-            const fileUpload = target.getRootNode().getElementById("thumbnail-file-upload")
+            console.assert(target.getRootNode() instanceof ShadowRoot)
+            const fileUpload = (target.getRootNode() as ShadowRoot).getElementById("thumbnail-file-upload")
             if (!fileUpload || !("value" in fileUpload)) return
 
             fileUpload.click()
@@ -1107,16 +1108,55 @@ function hookActionButtons(shadowRoot: ShadowRoot, itemId: bigint) {
 
     let multiActionButton = shadowRoot.querySelector('[data-action="Begin+Pause+Resume"]')
 
+    function doAction(action: string) {
+        const item = findInfoEntryById(itemId) as InfoEntry
+
+        confirmUI(`Are you sure you want to ${action} this entry`)
+            .then(async (ok) => {
+                if(!ok) return
+                let queryParams = `?id=${item.ItemId}`
+                if (action === "Finish") {
+                    let rating = await promptNumber("Rating", "Not a number\nRating")
+                    let oldRating = findUserEntryById(item.ItemId).UserRating
+                    if (rating !== null) {
+                        queryParams += `&rating=${rating}`
+                    }
+                    if (oldRating != rating && oldRating != 0) {
+                        api_registerEvent(item.ItemId, `rating-change - ${oldRating} -> ${rating}`, Date.now(), 0)
+                    }
+                }
+
+                const tz = INTL_OPTIONS.timeZone
+                return authorizedRequest(`${apiPath}/engagement/${action?.toLowerCase()}-media${queryParams}&timezone=${encodeURIComponent(tz)}`)
+            })
+            .then(res => {
+                if (res && res.status === 200) {
+                    updateStatusDisplay(action, dom_getelorthrow("#status-selector", null, shadowRoot))
+                } else if (!res) {
+                    alert("Could not update status")
+                    return ""
+                }
+                return res.text()
+            })
+            .then(text => {
+                alert(text)
+                Promise.all([loadUserEvents(item.Uid), items_refreshUserEntries(item.Uid)]).then(() =>
+                    updateInfo2({
+                        [String(item.ItemId)]: {
+                            user: findUserEntryById(item.ItemId),
+                            events: findUserEventsById(item.ItemId),
+                        }
+                    })
+                )
+            })
+    }
+
     if (multiActionButton) {
         multiActionButton.addEventListener("click", _ => {
-            const item = findInfoEntryById(itemId) as InfoEntry
 
             let user = findUserEntryById(itemId)
-            if (!user) return
 
             let action = ""
-
-            const tz = INTL_OPTIONS.timeZone
 
             if (canBegin(user.Status)) {
                 action = "begin"
@@ -1131,31 +1171,7 @@ function hookActionButtons(shadowRoot: ShadowRoot, itemId: bigint) {
                 return
             }
 
-            confirmUI(`Are you sure you want to ${action} this entry`)
-                .then((ok) => {
-                    if(!ok) return
-                    return authorizedRequest(`${apiPath}/engagement/${action?.toLowerCase()}-media?id=${user.ItemId}&timezone=${encodeURIComponent(tz)}`)
-                })
-                .then(res => {
-                    if (res && res.status === 200) {
-                        updateStatusDisplay(action, shadowRoot.querySelector("#status-selector"))
-                    } else if (!res) {
-                        alert("Could not update status")
-                        return ""
-                    }
-                    return res.text()
-                })
-                .then(text => {
-                    alert(text)
-
-                    Promise.all([loadUserEvents(getUidUI()), items_refreshUserEntries(getUidUI())]).then(() =>
-                        updateInfo2({
-                            [String(item.ItemId)]: {
-                                user: findUserEntryById(item.ItemId)
-                            }
-                        })
-                    )
-                })
+            doAction(action)
         })
     }
 
@@ -1166,46 +1182,7 @@ function hookActionButtons(shadowRoot: ShadowRoot, itemId: bigint) {
         if (action?.includes("+")) continue
 
         btn.addEventListener("click", async (_) => {
-            const item = findInfoEntryById(itemId) as InfoEntry
-            confirmUI(`Are you sure you want to ${action} this entry`)
-                .then(async (ok) => {
-                    if(!ok) return
-                    let queryParams = `?id=${item.ItemId}`
-                    if (action === "Finish") {
-                        let rating = await promptNumber("Rating", "Not a number\nRating")
-                        let oldRating = findUserEntryById(item.ItemId).UserRating
-                        if (rating !== null) {
-                            queryParams += `&rating=${rating}`
-                        }
-                        if (oldRating != rating && oldRating != 0) {
-                            api_registerEvent(item.ItemId, `rating-change - ${oldRating} -> ${rating}`, Date.now(), 0)
-                        }
-                    }
-
-                    const tz = INTL_OPTIONS.timeZone
-                    return authorizedRequest(`${apiPath}/engagement/${action?.toLowerCase()}-media${queryParams}&timezone=${encodeURIComponent(tz)}`)
-                })
-                .then(res => {
-                    if (res && res.status === 200) {
-                        updateStatusDisplay(action, shadowRoot.querySelector("#status-selector"))
-                    } else if (!res) {
-                        alert("Could not update status")
-                        return ""
-                    }
-                    return res.text()
-                })
-                .then(text => {
-                    alert(text)
-                    Promise.all([loadUserEvents(item.Uid), items_refreshUserEntries(item.Uid)]).then(() =>
-                        updateInfo2({
-                            [String(item.ItemId)]: {
-                                user: findUserEntryById(item.ItemId),
-                                events: findUserEventsById(item.ItemId),
-                            }
-                        })
-                    )
-                })
-
+            doAction(action)
         })
     }
 
