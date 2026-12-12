@@ -517,7 +517,7 @@ async function authorizedRequest(url: string | URL, options?: RequestInit & { ["
     return res
 }
 
-async function api_editEvent(eventId: number, name: string, ts?: number, after?: number, tz?: string, before?: number) {
+async function api_editEvent(eventId: bigint, name: string, ts?: number, after?: number, tz?: string, before?: number) {
     const params = new URLSearchParams([
         ["eventId", String(eventId)],
         ["name", name],

@@ -2007,15 +2007,6 @@ function renderDisplayItem(this: DisplayMode, itemId: bigint, template?: string,
             fillRecommendedListUI(el, getUidUI())
         }, Infinity)
 
-    api_listArtStyles().then(as => {
-        for (let a in as) {
-            component_render(root, `#is-${as[a]}`, el => {
-                if (!el || !(el instanceof HTMLInputElement)) return
-                el.onchange = (e) => e.target instanceof HTMLElement && this.de_actions.toggleartstyle(e.target)
-            }, 1)
-        }
-    })
-
     component_render(root, "#current-edited-object",
         el => {
             el.onchange =
