@@ -2606,7 +2606,8 @@ async function fillTypeSelectionUI(typeDropdown: HTMLSelectElement | HTMLDataLis
         "Game": "Activity",
         "BoardGame": "Activity",
         "Collection": "Meta",
-        "Library": "Meta"
+        "Library": "Meta",
+        "": "Meta"
     }
 
     const optGroups: Record<string, HTMLOptGroupElement> = {}
