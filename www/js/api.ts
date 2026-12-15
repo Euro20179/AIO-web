@@ -295,13 +295,20 @@ async function api_identify(title: string, provider: string) {
     return await authorizedRequest(`${apiPath}/metadata/identify?title=${encodeURIComponent(title)}&provider=${provider}`)
 }
 
-async function api_finalizeIdentify(identifiedId: string, provider: string, applyTo?: bigint) {
+async function api_finalizeIdentify(identifiedId: string, provider: string, applyTo?: bigint, mediaType?: string) {
     identifiedId = encodeURIComponent(identifiedId)
     provider = encodeURIComponent(provider)
-    if (applyTo)
-        return await authorizedRequest(`${apiPath}/metadata/finalize-identify?identified-id=${identifiedId}&provider=${provider}&apply-to=${applyTo}`)
-    else
-        return await authorizedRequest(`${apiPath}/metadata/finalize-identify?identified-id=${identifiedId}&provider=${provider}`)
+    let qs = new URLSearchParams({
+        "identified-id": identifiedId,
+        "provider": provider.toString()
+    })
+    if (applyTo) {
+        qs.set("apply-to", applyTo.toString())
+    }
+    if(mediaType) {
+        qs.set("media-type", mediaType[0].toUpperCase() + mediaType.slice(1))
+    }
+    return await authorizedRequest(`${apiPath}/metadata/finalize-identify?${qs.toString()}`)
 }
 
 async function api_setThumbnail(id: bigint, thumbnail: string) {

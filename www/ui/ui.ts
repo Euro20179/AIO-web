@@ -2353,7 +2353,7 @@ function fillItemListingUI(entries: Record<string, MetadataEntry | items_Entry>,
         let ty = ""
         if ("MediaDependant" in entry) {
             try {
-                ty = Object.keys(JSON.parse(entry.MediaDependant))[0].split("-")[0]
+                ty = Object.keys(JSON.parse(entry.MediaDependant))[0]?.split("-")[0]
             } catch(err) {
                 console.log(`Failed to get type: ${err}`)
             }
@@ -2371,6 +2371,7 @@ function fillItemListingUI(entries: Record<string, MetadataEntry | items_Entry>,
         btn.classList.add("styleless-button")
         btn.style.width = "fit-content"
         btn.value = String(id)
+        btn.setAttribute("media-type", ty)
 
         const fig = document.createElement("figure")
         btn.append(fig)
@@ -2414,7 +2415,8 @@ async function replaceValueWithSelectedItemIdUI(input: HTMLInputElement, options
 type SelectItemOptions = Partial<{
     container: HTMLDivElement | null,
     onsearch: (query: string) => Promise<HTMLDivElement>,
-    convertToBigInt: boolean
+    convertToBigInt: boolean,
+    returnType: boolean
 }>
 
 /**
@@ -2446,7 +2448,12 @@ async function selectItemUI(options?: SelectItemOptions): Promise<null | bigint 
     return await new Promise((res) => {
         popover.onclose = function() {
             if (popover.returnValue) {
-                res(convert ? BigInt(popover.returnValue) : popover.returnValue)
+                let idrv = convert ? BigInt(popover.returnValue) : popover.returnValue
+                if (options?.returnType) {
+                    res([idrv, container.querySelector(`[value="${idrv}"]`)?.getAttribute("media-type")])
+                } else {
+                    res(idrv)
+                }
             } else res(null)
         }
         f.onsubmit = function() {
@@ -3186,7 +3193,7 @@ function clearUI(updateStats: boolean = true) {
 * @param {string} search the search query
 * @returns {Promise<string | null>} the provider's id for the selected result or null.
         */
-async function titleIdentificationUI(provider: string, search: string): Promise<string | null> {
+async function titleIdentificationUI(provider: string, search: string): Promise<[string, string] | null> {
     let res = await api_identify(search, provider)
     if (!res) {
         return null
@@ -3207,9 +3214,10 @@ async function titleIdentificationUI(provider: string, search: string): Promise<
 
     let obj = Object.fromEntries(items.map(v => [v.ProviderID || String(v.ItemId), v]))
     const container = fillItemListingUI(obj)
-    let item = await selectItemUI({
+    let [item, type] = await selectItemUI({
         convertToBigInt: false,
         container,
+        returnType: true,
         async onsearch(query) {
             let res = await api_identify(query, provider)
             if (!res) return document.createElement("div")
@@ -3220,7 +3228,7 @@ async function titleIdentificationUI(provider: string, search: string): Promise<
             return fillItemListingUI(obj)
         },
     })
-    return item ? String(item) : null
+    return item ? [String(item), type] : null
 }
 
 /**
@@ -3323,10 +3331,11 @@ async function itemIdentificationUI(forItem?: bigint): Promise<MetadataEntry | n
             }
 
             let finalItemId: string | null = ""
+            let finalItemType: string = ""
 
             switch (queryType) {
                 case "by-title":
-                    finalItemId = await titleIdentificationUI(provider, search)
+                    [finalItemId, finalItemType] = await titleIdentificationUI(provider, search)
 
                     if (!finalItemId) {
                         alert("Failed to identify item")
@@ -3338,7 +3347,8 @@ async function itemIdentificationUI(forItem?: bigint): Promise<MetadataEntry | n
                     finalItemId = search
                     break
             }
-            const res = await api_finalizeIdentify(finalItemId, provider, forItem)
+
+            const res = await api_finalizeIdentify(finalItemId, provider, forItem, finalItemType)
             const json = await res?.text()
             if (!json) {
                 alert(`Failed to reload meta: ${json}, please refresh`)
