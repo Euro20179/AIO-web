@@ -217,7 +217,7 @@ async function remote2LocalThumbService(this: { servicing: boolean }) {
         );
 
         authorizedRequest(
-            `${apiPath}/resource/download-thumbnail?id=${metadata.ItemId}`,
+            `${apiPath}/resource/download-thumbnail?id=${item.ItemId}`,
         )
             .then((res) => {
                 if (res == null || res.status !== 200) return "";
