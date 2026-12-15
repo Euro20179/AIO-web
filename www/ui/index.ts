@@ -227,7 +227,7 @@ async function remote2LocalThumbService(this: { servicing: boolean }) {
                 if (!hash) return;
                 console.log(`THUMBNAIL HASH: ${hash}`);
                 api_setThumbnail(
-                    metadata.ItemId,
+                    item.ItemId,
                     `${apiPath}/resource/get-thumbnail?hash=${hash}`,
                 )
                     .then((res) => res?.text())
