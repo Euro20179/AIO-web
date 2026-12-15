@@ -1684,7 +1684,7 @@ function overwriteEntryMetadataUI(_root: ShadowRoot, item: InfoEntry) {
 
             if(meta.ProviderID && meta.Provider) {
                 alert("Refreshing metadata")
-                api_finalizeIdentify(meta.ProviderID, meta.Provider, item.ItemId).then(res => {
+                api_finalizeIdentify(meta.ProviderID, meta.Provider, item.ItemId, item.Type).then(res => {
                     if (res?.status !== 200) {
                         alert("Failed to get metadata")
                         return
