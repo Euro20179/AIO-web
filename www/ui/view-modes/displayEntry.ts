@@ -1876,7 +1876,7 @@ async function updateDisplayEntryContents(this: DisplayMode, item: InfoEntry, us
             let title = key.split("-").slice(1).join("-")
             title = title[0].toLocaleUpperCase() + title.slice(1)
             let val = mediaDependant[key]
-            if (!isNaN(Number(val))) {
+            if (!(["Tmdbid", "Tvdbid", "Imdbid"].includes(title)) && !isNaN(Number(val))) {
                 val = Number(val).toLocaleString()
             }
             modifiedKeys[title] = val
