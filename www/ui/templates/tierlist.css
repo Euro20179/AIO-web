@@ -3,9 +3,9 @@
         ul {
             list-style: none;
 
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5em;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            grid-auto-rows: 100px;
 
             margin: 0;
 
