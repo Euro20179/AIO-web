@@ -449,9 +449,7 @@ function items_sumTransactions(item: bigint) {
  * normalizes a metadata rating, returns 0 if there is no rating
  */
 function items_getNormalizedRating(meta: MetadataEntry): number {
-    let max = meta.RatingMax || settings_get(meta.Uid, "user_rating_max")
-    let normal = (meta.Rating / max * 100)
-    return normal
+    return items_normalizeRating(meta.Rating, meta.RatingMax || settings_get(meta.Uid, "user_rating_max"))
 }
 
 function items_normalizeRating(rating: number, max: number): number {

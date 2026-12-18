@@ -403,8 +403,7 @@ function sidebar_renderItem(this: SidebarMode, item: InfoEntry, parent?: HTMLEle
 
     parent ||= this.output
 
-    let user = findUserEntryById(item.ItemId)
-    if (!user || !elem.shadowRoot) return elem
+    if (!elem.shadowRoot) return elem
 
     elem.shadowRoot.querySelector("figure")?.setAttribute("aria-label", `${item.En_Title || item.Native_Title} thumbnail`)
 

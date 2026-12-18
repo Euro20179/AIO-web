@@ -116,7 +116,7 @@ async function updateExpressionOutput(this: CalcMode, item: InfoEntry) {
     let expr = this.expressionInput?.value
 
     let meta = await items_getMetadataById(item.ItemId)
-    let user = findUserEntryById(item.ItemId)
+    let user = await items_getUserById(item.ItemId)
 
     let all = { ...item, ...meta, ...user, GeneralRating: (meta?.Rating || 0) / (meta?.RatingMax || 1) * 100 }
     let symbols = makeSymbolsTableFromObj(all)

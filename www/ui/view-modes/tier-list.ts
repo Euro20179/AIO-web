@@ -3,6 +3,8 @@ type TierListMode = {
     tierlistEl: HTMLElement
     previousMode: string
 
+    _adding: boolean
+
     sub(entry: InfoEntry, ratingMode: "general" | "user" | ""): any
     _setup(): any
     _modeSelector(): any
@@ -14,6 +16,8 @@ type TierListMode = {
 var TierListMode: ModeConstructor<TierListMode> = function(this: TierListMode, output?: HTMLElement | DocumentFragment, win ?: Window & typeof globalThis) {
     ModePrimitives.setup.call(this, output, win)
     this.rows = {}
+
+    this._adding = false
 
     this._setup()
 } as any
@@ -159,6 +163,7 @@ TierListMode.prototype._setup = function(this: TierListMode, ) {
 
     if(exportTierlist) {
         exportTierlist.onclick =(e) => {
+            this._adding = false
             if(!this.tierlistEl) return
             _exportTierlist(
                 this.tierlistEl,
@@ -233,7 +238,7 @@ TierListMode.prototype._getMode = function(this: TierListMode, ): "general" | "u
 }
 
 TierListMode.prototype._findInfo = async function(this: TierListMode, id: bigint, mode: "general" | "user" | "custom"): Promise<[number, string | false]> {
-    let user = findUserEntryById(id)
+    let user = await items_getUserById(id)
     let meta = await items_getMetadataById(id)
 
     let rating
@@ -257,16 +262,22 @@ TierListMode.prototype._findInfo = async function(this: TierListMode, id: bigint
 
 TierListMode.prototype.add = function(this: TierListMode, entry: InfoEntry): HTMLElement {
     let mode = this._getMode()
+
     let li = this.win.document.createElement("li")
-    this._findInfo(entry.ItemId, mode).then(async([rating, tier]) => {
+
+    const add = async () => {
+        this._adding = true
+        let [rating, tier] = await this._findInfo(entry.ItemId, mode)
         const btn = createClickableEntryUI(entry.ItemId)
         btn.title = `${entry.En_Title || entry.Native_Title} - (${rating})`
 
         li.id = `tier-item-${entry.ItemId}`
         li.append(btn)
+        li.setAttribute("tier-item-rating", String(rating))
 
         if (!(tier !== false)) {
             console.warn(`No tier for rating: ${rating}`)
+            this._adding = false
             return li
         }
 
@@ -276,9 +287,13 @@ TierListMode.prototype.add = function(this: TierListMode, entry: InfoEntry): HTM
 
         if (els.length === 0) {
             ul.append(li)
+        } else if (ul.querySelector(`li[tier-item-rating="${rating}"]`)) {
+            //perf: if another li already has the same rating,
+            //      just put this new one next to it
+            ul.querySelector(`li[tier-item-rating="${rating}"]`)!.before(li)
         } else {
             for (let el of els) {
-                let elId = BigInt(el.id.split("-item-")[1])
+                let elId = BigInt(el.id.split("-")[2])
 
                 let [elRating, _] = await this._findInfo(elId, mode)
 
@@ -295,7 +310,18 @@ TierListMode.prototype.add = function(this: TierListMode, entry: InfoEntry): HTM
                 }
             }
         }
-    })
+        this._adding = false
+    }
+
+    const attemptToAdd = () => {
+        if (this._adding) {
+            setTimeout(attemptToAdd, 100)
+        } else {
+            add()
+        }
+    }
+    attemptToAdd()
+
 
     return li
 }

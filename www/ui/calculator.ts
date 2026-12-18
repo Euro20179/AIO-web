@@ -1831,18 +1831,22 @@ class CalcVarTable {
             "EntryTy<Meta>"))
 
         this.symbols.set("user", new Func(async(id) => {
-            return findByid(id, i => {
-                switch (i) {
-                    case "s-rand":
-                        const results = items_getResults()
-                        return new EntryTy(findUserEntryById(results[Math.floor(Math.random() * results.length)].ItemId) as UserEntry)
-                    case "a-rand":
-                        const v = Object.values(items_getAllEntries())
-                        return new EntryTy(findUserEntryById(v[Math.floor(Math.random() * v.length)].ItemId) as UserEntry)
-                    default:
-                        return new EntryTy(findUserEntryById(i) as UserEntry)
-                }
-            })
+            let r: items_Entry[] = []
+            let s = id.jsStr()
+            switch (s) {
+                case "s-rand":
+                    r = items_getResults()
+                    break
+                case "a-rand":
+                    r = Object.values(items_getAllEntries())
+                    break
+                default:
+                    r = [items_getEntry(BigInt(s))]
+                    break
+            }
+            let pickedid = r[Math.floor(Math.random() * r.length)].ItemId
+            const user = await items_getUserById(pickedid)
+            return new EntryTy(user)
         }, "Get a user entry by id",
             [["id: Num | 's-rand' | 'a-rand'", "same as entry()"]],
             "EntryTy<User>"))
