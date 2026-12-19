@@ -2378,10 +2378,8 @@ function fillItemListingUI(entries: Record<string, MetadataEntry | items_Entry>,
 
         fig.style.cursor = "pointer"
 
-        let thumbnail = probablyMetaEntry(entry) ? fixThumbnailURL(entry.Thumbnail) : entry.fixedThumbnail
-
         const img = document.createElement("img")
-        img.src = fixThumbnailURL(thumbnail)
+        img.src = `${apiPath}/resource/get-thumbnail-by-id?id=${id}`
         img.width = 100
         img.loading = "lazy"
         const caption = document.createElement("figcaption")
